@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eco-STEM Box 2D — Mô phỏng Lắp ráp Chi tiết & Mạch Cảm biến LM393</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- Thư viện tạo mã QR thật -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Thanh Header trên cùng -->
+    <header class="topbar" id="ui-topbar">
+      <div class="brand">
+        <div class="brand-logo">♻</div>
+        <div class="brand-info">
+          <h1>Eco-STEM Box <span class="badge-2d">2D Detailed Studio</span></h1>
+          <p>Mẫu 01: Đèn học cảm biến ánh sáng LM393 • THPT Phan Văn Hớn</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-demo" id="btn-auto-demo" title="Chạy tự động toàn bộ quy trình thuyết trình">
+          <span>▶</span> Chạy Auto-Demo (55s)
+        </button>
+        <a class="btn btn-ghost" href="./ban-ve-ky-thuat.html" target="_blank" style="text-decoration:none;" title="Mở 3 Bản vẽ kỹ thuật: Sơ đồ mạch, Rập bìa cắt sẵn & Thứ tự lắp ráp">
+          <span>📐</span> 3 Bản Vẽ Kỹ Thuật
+        </a>
+        <button class="btn btn-hd" id="btn-open-snap">
+          <span>📷</span> Xuất Ảnh Báo Cáo HD (2K)
+        </button>
+        <button class="btn btn-ghost" id="btn-open-qr">
+          <span>▣</span> Mã QR Thật
+        </button>
+        <button class="btn btn-ai" id="btn-toggle-ai">
+          <span>✦</span> Trợ lý AI 24/7
+        </button>
+      </div>
+    </header>
+
+    <!-- Khu vực chính: Khung bản vẽ 2D + Thanh thuyết minh riêng (không che hình) + Cột điều khiển -->
+    <main class="workspace">
+      <section class="stage-column">
+        <!-- Khung bản vẽ 2D chuẩn 16:9 hoàn toàn thông thoáng không bị chữ đè -->
+        <div class="stage-wrapper" id="stage-wrapper">
+          <div class="stage-aspect" id="stage-aspect">
+            <div id="svg-mount" class="svg-mount"></div>
+          </div>
+        </div>
+
+        <!-- Thanh phụ đề & chọn bước con (nằm tách biệt bên dưới khung hình 2D) -->
+        <div class="caption-strip">
+          <div class="caption-left">
+            <span class="caption-tag" id="caption-tag">BƯỚC 1 / 4 • MỞ HỘP & KIỂM TRA TẤM PHÔI BÌA BẾ KHUÔN</span>
+            <p class="caption-body" id="caption-body">
+              Tấm bìa carton sóng E 3 lớp tái chế đã được cắt đứt & cấn gập sẵn thành 9 chi tiết khớp gài (A1–C2), đi kèm bộ mạch LM393, đèn LED 5V và 06 dây cắm.
+            </p>
+          </div>
+          <!-- Cụm nút chọn giai đoạn con (Hiện ở Bước 2 Gập hộp & Bước 3 Cắm dây) -->
+          <div class="substep-pills hidden" id="substep-pills"></div>
+        </div>
+      </section>
+
+      <!-- Bảng điều khiển bên phải -->
+      <aside class="control-sidebar" id="ui-sidebar">
+        <div class="card status-card">
+          <div class="card-title-row">
+            <h3>📊 Thông số Mạch Thực tế</h3>
+            <span class="lamp-pill off" id="status-lamp">ĐÈN TẮT</span>
+          </div>
+
+          <div class="status-grid">
+            <div class="stat-item">
+              <span class="stat-label">Ánh sáng tới LDR</span>
+              <strong class="stat-val" id="status-lux">78% (Ban ngày)</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Ngưỡng biến trở VR1</span>
+              <strong class="stat-val" id="status-pot">45%</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Ngõ ra chân DO</span>
+              <strong class="stat-val low" id="status-do">LOW (0V)</strong>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Nguồn cấp an toàn</span>
+              <strong class="stat-val ok" id="status-pwr">3.0V DC (2×AA)</strong>
+            </div>
+          </div>
+
+          <div class="fault-box hidden" id="fault-box">
+            <strong>⚠️ Lỗi thực tế:</strong> Trời đang sáng nhưng đèn vẫn sáng do biến trở xanh <code>3362P</code> chỉnh ngưỡng quá cao! Bấm <strong>Trợ lý AI</strong> để sửa.
+          </div>
+        </div>
+
+        <div class="card sim-card">
+          <h3>🎛️ Điều khiển & Thử nghiệm</h3>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <label for="slider-ambient">☀️ Ánh sáng môi trường</label>
+              <span id="label-ambient">78%</span>
+            </div>
+            <input type="range" id="slider-ambient" min="5" max="100" value="78" />
+            <div class="slider-ticks">
+              <span>🌙 Tối (5%)</span>
+              <span>⛅ Chiều</span>
+              <span>☀️ Sáng (100%)</span>
+            </div>
+          </div>
+
+          <div class="slider-block">
+            <div class="slider-head">
+              <label for="slider-pot">🔧 Xoay biến trở xanh (Độ nhạy)</label>
+              <span id="label-pot">45%</span>
+            </div>
+            <input type="range" id="slider-pot" min="10" max="95" value="45" />
+            <div class="slider-ticks">
+              <span>↺ Ngược kim (Giảm)</span>
+              <span>Thuận kim (Tăng) ↻</span>
+            </div>
+          </div>
+
+          <div class="action-stack">
+            <button class="btn btn-action-primary" id="btn-hand">
+              ✋ Đưa tay che cảm biến quang trở
+            </button>
+            <button class="btn btn-action-warn" id="btn-bug">
+              ⚡ Giả lập lỗi: Đèn sáng mãi không tắt
+            </button>
+            <div class="action-row-2">
+              <button class="btn btn-action-sub" id="btn-power">
+                ⏻ Pin: BẬT
+              </button>
+              <button class="btn btn-action-sub" id="btn-toggle-flow">
+                ✨ Dòng điện: BẬT
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Thanh chuyển 4 bước dưới cùng (Đã bỏ chế độ Phím H theo yêu cầu) -->
+    <footer class="bottom-dock" id="ui-dock">
+      <div class="steps-nav">
+        <button class="step-tab active" data-step="0">
+          <span class="step-idx">1</span>
+          <span>Mở hộp & Phôi cắt sẵn</span>
+        </button>
+        <button class="step-tab" data-step="1">
+          <span class="step-idx">2</span>
+          <span>Gập & Gài vỏ Carton (Chậm)</span>
+        </button>
+        <button class="step-tab" data-step="2">
+          <span class="step-idx">3</span>
+          <span>Nối chi tiết 06 dây Jumper</span>
+        </button>
+        <button class="step-tab" data-step="3">
+          <span class="step-idx">4</span>
+          <span>Thử cảm biến & AI</span>
+        </button>
+      </div>
+
+      <div class="dock-tools">
+        <button class="btn-tool" id="btn-replay-step" title="Chạy lại chậm từng chuyển động của bước hiện tại">
+          ↻ Phát lại chậm bước này
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Cửa sổ Chatbot Trợ lý Kỹ thuật AI -->
+  <section class="ai-drawer hidden" id="ai-drawer">
+    <div class="ai-head">
+      <div class="ai-head-left">
+        <div class="ai-icon">AI</div>
+        <div>
+          <h4>Trợ lý Kỹ thuật Eco-STEM</h4>
+          <span>● Trực tuyến 24/7 • Chẩn đoán mạch LM393</span>
+        </div>
+      </div>
+      <button class="icon-close" id="btn-close-ai">✕</button>
+    </div>
+
+    <div class="ai-chat-list" id="ai-chat-list">
+      <div class="chat-bubble bot">
+        Xin chào! Mình là <strong>Trợ lý AI Eco-STEM Box</strong> 🤖.<br/>
+        Khi lắp <em>Mẫu 01: Đèn học cảm biến ánh sáng</em>, nếu mạch chưa chạy hoặc cần xem kỹ từng dây nối, bạn bấm câu hỏi bên dưới để mình minh họa ngay trên hình 2D nhé!
+      </div>
+    </div>
+
+    <div class="ai-chips">
+      <button class="ai-chip" data-q="Đèn sáng liên tục không tắt khi trời sáng">💡 Đèn sáng mãi không tắt?</button>
+      <button class="ai-chip" data-q="Sơ đồ cắm 6 dây jumper theo màu">🔌 Chi tiết 6 dây theo màu</button>
+      <button class="ai-chip" data-q="Đèn không sáng dù trời tối">⚠️ Đèn không sáng?</button>
+      <button class="ai-chip" data-q="Nguyên lý mạch LM393 không cần Arduino">📘 Vì sao không cần Arduino?</button>
+    </div>
+
+    <form class="ai-form" id="ai-form">
+      <input type="text" id="ai-input" placeholder="Nhập câu hỏi kỹ thuật..." autocomplete="off" />
+      <button type="submit">Gửi</button>
+    </form>
+  </section>
+
+  <!-- Modal Xuất Ảnh Báo Cáo HD (2560x1440 2K siêu nét) -->
+  <div class="modal-overlay hidden" id="modal-snap">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>📷 Xuất Ảnh Báo Cáo Độ Phân Giải 2K HD (2560×1440)</h3>
+        <button class="icon-close" data-close="modal-snap">✕</button>
+      </div>
+      <p class="modal-note">
+        Kết xuất trực tiếp bản vẽ Vector ra ảnh PNG chuẩn in ấn <strong>2560×1440 (2K QHD)</strong> cực kỳ sắc nét, phóng to trong file PDF không bị vỡ hạt:
+      </p>
+      <div class="snap-list">
+        <button class="snap-item" id="btn-export-img1">
+          <span class="snap-emoji">📦</span>
+          <div>
+            <strong>Ảnh 1 Báo cáo: Mở hộp & Tấm phôi Carton cắt sẵn + Linh kiện</strong>
+            <small>Thể hiện rõ tấm phôi bế khuôn 9 chi tiết (A1–C2), đường cấn gập, hộp QR và đủ bộ linh kiện LM393.</small>
+          </div>
+        </button>
+        <button class="snap-item" id="btn-export-img2">
+          <span class="snap-emoji">💡</span>
+          <div>
+            <strong>Ảnh 2 Báo cáo: Đèn hoàn chỉnh bật sáng + Sơ đồ 6 dây rõ nét + QR</strong>
+            <small>Thể hiện đèn tự sáng ban đêm, sơ đồ 6 làn dây cắm tách biệt từng chân pin và thẻ mã QR.</small>
+          </div>
+        </button>
+        <button class="snap-item" id="btn-export-img-fold">
+          <span class="snap-emoji">📐</span>
+          <div>
+            <strong>Ảnh Bổ sung: Bản vẽ kỹ thuật Gập & Gài khớp Carton không keo</strong>
+            <small>Minh họa 4 bước cơ khí gập hộp và cài mộng âm–dương sóng E 3 lớp (nếu muốn thêm vào báo cáo).</small>
+          </div>
+        </button>
+        <button class="snap-item" id="btn-export-current">
+          <span class="snap-emoji">🖼️</span>
+          <div>
+            <strong>Xuất ngay khung hình 2D đang hiển thị (2560×1440)</strong>
+            <small>Lưu lại chính xác trạng thái hiện tại trên sân khấu 2D.</small>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Mã QR Thật -->
+  <div class="modal-overlay hidden" id="modal-qr">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>▣ Thẻ Mã QR Trợ lý AI & Mô phỏng 2D</h3>
+        <button class="icon-close" data-close="modal-qr">✕</button>
+      </div>
+      <p class="modal-note">
+        Sau khi kéo thả thư mục <code>eco-stem-box-2d</code> lên Netlify Drop, bạn dán link vào đây để cập nhật mã QR thật trên cả thẻ in lẫn hộp 2D:
+      </p>
+      <div class="qr-form-row">
+        <input type="url" id="qr-url-input" placeholder="https://eco-stem-box-pvh.netlify.app" />
+        <button class="btn btn-ai" id="btn-apply-qr">Cập nhật QR</button>
+      </div>
+      <div class="qr-card-preview">
+        <div id="qr-preview-mount"></div>
+        <strong>ECO-STEM BOX • MẪU 01</strong>
+        <span>Quét mã mở Mô phỏng 2D & Hỏi Trợ lý Kỹ thuật AI 24/7</span>
+      </div>
+      <button class="btn btn-ghost full-w" id="btn-download-qr">
+        ⬇ Tải ảnh Thẻ Mã QR (PNG độ phân giải cao)
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="./js/svg-scene.js"></script>
+  <script src="./js/ai-assistant.js"></script>
+  <script src="./js/qr-export.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
